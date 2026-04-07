@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>コード発行</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Noto+Sans+JP:wght@400;700&display=swap');
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: #0f0f0f;
+    color: #e0e0e0;
+    font-family: 'Noto Sans JP', sans-serif;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+  }
+
+  .card {
+    background: #1a1a1a;
+    border: 1px solid #2e2e2e;
+    border-radius: 12px;
+    padding: 32px;
+    width: 100%;
+    max-width: 480px;
+  }
+
+  h1 {
+    font-size: 13px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: #555;
+    margin-bottom: 28px;
+  }
+
+  .input-row {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 24px;
+    align-items: center;
+  }
+
+  label {
+    font-size: 13px;
+    color: #888;
+    white-space: nowrap;
+  }
+
+  input[type="number"] {
+    flex: 1;
+    background: #111;
+    border: 1px solid #333;
+    border-radius: 6px;
+    color: #e0e0e0;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 16px;
+    padding: 10px 14px;
+    outline: none;
+    transition: border-color .2s;
+  }
+  input[type="number"]:focus { border-color: #4ade80; }
+
+  button {
+    background: #4ade80;
+    border: none;
+    border-radius: 6px;
+    color: #0f0f0f;
+    cursor: pointer;
+    font-family: 'Noto Sans JP', sans-serif;
+    font-size: 14px;
+    font-weight: 700;
+    padding: 10px 20px;
+    transition: background .2s, transform .1s;
+    white-space: nowrap;
+  }
+  button:hover { background: #86efac; }
+  button:active { transform: scale(0.97); }
+  button:disabled { background: #333; color: #555; cursor: not-allowed; }
+
+  .meta {
+    font-size: 12px;
+    color: #555;
+    margin-bottom: 16px;
+    display: flex;
+    justify-content: space-between;
+  }
+  .meta span { color: #4ade80; }
+
+  .code-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    min-height: 48px;
+  }
+
+  .code-tag {
+    background: #111;
+    border: 1px solid #2e2e2e;
+    border-radius: 4px;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 15px;
+    letter-spacing: 0.15em;
+    padding: 6px 12px;
+    color: #e0e0e0;
+    animation: pop .15s ease;
+  }
+
+  @keyframes pop {
+    from { opacity: 0; transform: scale(0.85); }
+    to   { opacity: 1; transform: scale(1); }
+  }
+
+  .empty-msg {
+    font-size: 13px;
+    color: #444;
+    align-self: center;
+  }
+
+  .actions {
+    margin-top: 20px;
+    display: flex;
+    gap: 10px;
+    justify-content: flex-end;
+  }
+
+  .btn-sub {
+    background: transparent;
+    border: 1px solid #333;
+    color: #888;
+    font-size: 12px;
+    padding: 6px 14px;
+  }
+  .btn-sub:hover { background: #222; color: #ccc; }
+</style>
+</head>
+<body>
+<div class="card">
+  <h1>Code Generator</h1>
+
+  <div class="input-row">
+    <label for="qty">発行枚数</label>
+    <input id="qty" type="number" value="5" min="1" max="100">
+    <button id="btnGenerate" onclick="generate()">発行</button>
+  </div>
+
+  <div class="meta">
+    <span>発行済み: <span id="issuedCount">0</span> 件</span>
+    <span>残り: <span id="remaining">46620</span> 件</span>
+  </div>
+
+  <div class="code-grid" id="codeGrid">
+    <span class="empty-msg">コードがここに表示されます</span>
+  </div>
+
+  <div class="actions">
+    <button class="btn-sub" onclick="copyAll()">全コピー</button>
+    <button class="btn-sub" onclick="resetAll()">リセット</button>
+  </div>
+</div>
+
+<script>
+  // 数字のみ・アルファベットのみを除く、英数混在3文字コード
+  // 総数: 36^3 = 46656 - 10^3(数字のみ) - 26^3(アルファベットのみ) = 46620
+
+  const TOTAL = 46620;
+  let counter = 0;
+  let issuedCodes = [];
+
+  function toBase36(num) {
+    return num.toString(36).toUpperCase().padStart(3, '0');
+  }
+
+  function isValid(code) {
+    const isAllNumber = /^[0-9]{3}$/.test(code);
+    const isAllAlpha  = /^[A-Z]{3}$/.test(code);
+    return !(isAllNumber || isAllAlpha);
+  }
+
+  function generate() {
+    const qty = parseInt(document.getElementById('qty').value, 10);
+    if (isNaN(qty) || qty < 1) { alert('1以上の数を入力してください'); return; }
+
+    const generated = [];
+
+    while (generated.length < qty && counter < 46656) {
+      const code = toBase36(counter);
+      counter++;
+      if (isValid(code)) generated.push(code);
+    }
+
+    if (generated.length === 0) {
+      alert('全部使い切った！');
+      return;
+    }
+
+    if (generated.length < qty) {
+      alert(`残り ${generated.length} 件しか発行できませんでした`);
+    }
+
+    issuedCodes = issuedCodes.concat(generated);
+
+    const grid = document.getElementById('codeGrid');
+
+    // 最初の発行で空メッセージを消す
+    const empty = grid.querySelector('.empty-msg');
+    if (empty) empty.remove();
+
+    generated.forEach(code => {
+      const tag = document.createElement('div');
+      tag.className = 'code-tag';
+      tag.textContent = code;
+      grid.appendChild(tag);
+    });
+
+    document.getElementById('issuedCount').textContent = issuedCodes.length;
+    document.getElementById('remaining').textContent = TOTAL - issuedCodes.length;
+
+    if (TOTAL - issuedCodes.length === 0) {
+      document.getElementById('btnGenerate').disabled = true;
+    }
+  }
+
+  function copyAll() {
+    if (issuedCodes.length === 0) { alert('コードがありません'); return; }
+    navigator.clipboard.writeText(issuedCodes.join('\n'))
+      .then(() => alert(`${issuedCodes.length} 件のコードをコピーしました`))
+      .catch(() => alert('コピーに失敗しました'));
+  }
+
+  function resetAll() {
+    if (!confirm('リセットしますか？発行済みコードはすべて消えます。')) return;
+    counter = 0;
+    issuedCodes = [];
+    const grid = document.getElementById('codeGrid');
+    grid.innerHTML = '<span class="empty-msg">コードがここに表示されます</span>';
+    document.getElementById('issuedCount').textContent = 0;
+    document.getElementById('remaining').textContent = TOTAL;
+    document.getElementById('btnGenerate').disabled = false;
+  }
+</script>
+</body>
+</html>
